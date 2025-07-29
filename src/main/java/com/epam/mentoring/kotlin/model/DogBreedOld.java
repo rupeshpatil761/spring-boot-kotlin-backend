@@ -1,4 +1,4 @@
-package com.epam.mentoring.kotlin;
+package com.epam.mentoring.kotlin.model;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Table
-public class DogBreed {
+public class DogBreedOld {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

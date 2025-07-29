@@ -3,14 +3,13 @@ spring:
     caffeine:
       spec: expireAfterAccess=600s
     cache-names: breeds
-  sql:
-    init:
-      mode: always
-  datasource:
-    url: jdbc:h2:./src/test/resources/~;MODE=PostgreSQL
-# Use properties below for setting up r2dbc:
-#  r2dbc:
-#    url: r2dbc:h2:file:///./src/test/resources/~;MODE=PostgreSQL
+  r2dbc:
+    url: r2dbc:h2:mem:///testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+  h2:
+    console:
+      enabled: true                   # Enable H2 console for debugging
 
 management:
   endpoint:
@@ -22,4 +21,3 @@ management:
     web:
       exposure:
         include: [ "prometheus", "metrics"]
-
