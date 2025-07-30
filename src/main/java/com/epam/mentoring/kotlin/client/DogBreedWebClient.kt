@@ -1,6 +1,7 @@
 package com.epam.mentoring.kotlin.client
 
 import com.epam.mentoring.kotlin.dto.DogBreedApiResponse
+import com.epam.mentoring.kotlin.dto.DogImageResponse
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
 import org.springframework.web.reactive.function.client.WebClient
@@ -21,6 +22,19 @@ class DogBreedWebClient(private val webClient: WebClient) {
     }
 
     suspend fun getDogImage(breed: String): ByteArray {
-        return ByteArray(100);
+        val imageResponse = webClient.get()
+            .uri("https://dog.ceo/api/breed/$breed/images")
+            .accept(MediaType.APPLICATION_JSON)
+            .retrieve()
+            .awaitBody<DogImageResponse>()
+
+        val imageUrl = imageResponse.message.firstOrNull()
+            ?: throw IllegalStateException("No images found for breed: $breed")
+
+        return webClient.get()
+            .uri(imageUrl)
+            .accept(MediaType.IMAGE_JPEG)
+            .retrieve()
+            .awaitBody()
     }
 }
