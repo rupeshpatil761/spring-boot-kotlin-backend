@@ -6,6 +6,7 @@ import com.epam.mentoring.kotlin.model.DogBreed
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import org.slf4j.LoggerFactory
+import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Service
 
 @Service
@@ -13,7 +14,7 @@ class DogBreedService (private val dogBreedRepository: DogBreedRepository,
                        private val dogBreedWebClient: DogBreedWebClient) {
     private val logger = LoggerFactory.getLogger(DogBreedService::class.java)
 
-    //@Cacheable("breeds")
+    @Cacheable("breeds")
     fun getBreeds(): Flow<DogBreed> = dogBreedRepository.findAll()
 
     suspend fun save(breeds: Map<String, List<String>>) {
@@ -25,24 +26,4 @@ class DogBreedService (private val dogBreedRepository: DogBreedRepository,
         }
         dogBreedRepository.saveAll(dogBreeds).toList()
     }
-
-    suspend fun getDogImage(breed: String): ByteArray {
-        logger.info("Querying bread $breed in the database")
-        val existingDogBreed = dogBreedRepository.findByBreed(breed) ?: throw RuntimeException(breed)
-        if (existingDogBreed.image != null) {
-            logger.info("Breed $breed exists and already has an image")
-            return existingDogBreed.image
-        }
-
-        logger.info("Breed $breed exists but it doesn't have an image. Getting image from external service")
-        val imageBytes = dogBreedWebClient.getDogImage(breed)
-
-        logger.info("Updating breed $breed with new image in the database")
-        val updatedDogBreed = existingDogBreed.copy(image = imageBytes)
-        dogBreedRepository.save(updatedDogBreed)
-
-        return imageBytes
-    }
-
-
 }
