@@ -1,8 +1,8 @@
 package com.epam.mentoring.kotlin.controller
 
 import com.epam.mentoring.kotlin.dto.DogBreedResponse
+import com.epam.mentoring.kotlin.exception.InvalidRequestException
 import com.epam.mentoring.kotlin.service.DogBreedService
-import exception.InvalidRequestException
 import io.swagger.v3.oas.annotations.tags.Tag
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map

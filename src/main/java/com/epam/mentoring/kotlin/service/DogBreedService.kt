@@ -3,7 +3,7 @@ package com.epam.mentoring.kotlin.service
 import com.epam.mentoring.kotlin.client.DogBreedWebClient
 import com.epam.mentoring.kotlin.dao.DogBreedRepository
 import com.epam.mentoring.kotlin.model.DogBreed
-import exception.BreedNotFoundException
+import com.epam.mentoring.kotlin.exception.BreedNotFoundException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import org.slf4j.LoggerFactory
