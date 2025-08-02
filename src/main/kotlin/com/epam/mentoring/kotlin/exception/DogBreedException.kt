@@ -1,6 +1,6 @@
 package com.epam.mentoring.kotlin.exception
 
-open class DogBreedException(message: String) : RuntimeException(message)
+open class DogBreedException(override val message: String) : RuntimeException()
 
 class InvalidRequestException(message: String) : DogBreedException("Invalid request: $message")
 

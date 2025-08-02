@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController
 
 @Tag(name = "Dog Breed APIs", description = "Breed APIs for demo purpose")
 @RestController
-@RequestMapping("v1/breeds")
+@RequestMapping("/v1/breeds")
 class DogBreedController(private val dogBreedService: DogBreedService) {
 
     private val logger = LoggerFactory.getLogger(DogBreedController::class.java)
@@ -27,7 +27,7 @@ class DogBreedController(private val dogBreedService: DogBreedService) {
         return dogBreedService.getBreeds().map { dogBreed ->
             DogBreedResponse(
                 breed = dogBreed.breed,
-                subBreeds = dogBreed.subBreed?.split(",")?.filter { it.isNotBlank() }
+                subBreeds = dogBreed.subBreed?.splitBreed()
             )
         }
     }
@@ -37,9 +37,8 @@ class DogBreedController(private val dogBreedService: DogBreedService) {
         logger.info("Getting all dog sub-breads")
         return dogBreedService.getBreeds().toList()
             .flatMap { breed ->
-                breed.subBreed?.split(",")?.filter { it.isNotBlank() } ?: listOf()
+                breed.subBreed.splitBreed()
             }
-            .toList();
     }
 
     @GetMapping("/no-sub-breeds")
@@ -58,9 +57,7 @@ class DogBreedController(private val dogBreedService: DogBreedService) {
             throw InvalidRequestException("Invalid breed: $breed")
         return dogBreedService.getBreeds().toList()
             .firstOrNull {it.breed.equals(breed, ignoreCase = true)}
-            ?.subBreed?.split(",")
-            ?.filter { it.isNotBlank() }
-            ?: emptyList()
+            ?.subBreed.splitBreed()
     }
 
     @GetMapping("/{breed}/image", produces = [MediaType.IMAGE_JPEG_VALUE])
@@ -68,4 +65,9 @@ class DogBreedController(private val dogBreedService: DogBreedService) {
         logger.info("Getting dog image of bread: $breed")
         return dogBreedService.getDogImage(breed)
     }
+
+    private fun String?.splitBreed(): List<String> =
+        this?.split(",")
+            ?.filter { it.isNotBlank() }
+            ?: listOf()
 }
