@@ -46,7 +46,7 @@ class DogBreedController(private val dogBreedService: DogBreedService) {
         logger.info("Getting all dog breeds with no sub-breads")
         return dogBreedService.getBreeds()
             .toList()
-            .filter { it.subBreed == null }
+            .filter { it.subBreed.isNullOrBlank() }
             .map { it.breed }
     }
 
