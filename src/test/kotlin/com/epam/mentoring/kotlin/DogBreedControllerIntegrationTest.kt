@@ -2,7 +2,6 @@ package com.epam.mentoring.kotlin
 
 import com.epam.mentoring.kotlin.dto.DogBreedResponse
 import com.epam.mentoring.kotlin.service.DogBreedService
-import com.fasterxml.jackson.databind.ObjectMapper
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -32,8 +31,8 @@ class DogBreedControllerIntegrationTest {
     @Autowired
     private lateinit var dogBreedService: DogBreedService
 
-    @Autowired
-    private lateinit var objectMapper : ObjectMapper
+    /*@Autowired
+    private lateinit var objectMapper : ObjectMapper*/
 
     @Autowired
     private lateinit var cacheManager: CacheManager
@@ -84,14 +83,7 @@ class DogBreedControllerIntegrationTest {
             dogBreedService.save(testBreeds)
         }
 
-        val subBreeds = webTestClient.get()
-            .uri("/v1/breeds/sub-breeds")
-            .exchange()
-            .expectStatus().isOk
-            .expectBodyList(List::class.java)
-            .returnResult()
-            .responseBody!!
-            .first() as List<String>
+        val subBreeds = callGetSubBreedsApi()
 
         assertEquals(4, subBreeds.size)
         assertTrue(subBreeds.containsAll(listOf("siberian", "alaskan", "golden", "labrador")))
@@ -116,10 +108,122 @@ class DogBreedControllerIntegrationTest {
             .expectBodyList(List::class.java)
             .returnResult()
             .responseBody!!
-            .first() as List<String>
+            .first() as List<*>
 
         assertEquals(2, subBreeds.size)
         assertTrue(subBreeds.containsAll(listOf("siberian", "alaskan")))
     }
 
+    @Test
+    fun `test getBreedsWithoutSubBreeds returns only breeds without sub-breeds`() {
+        val testBreeds = mapOf(
+            "husky" to listOf("siberian", "alaskan"),
+            "retriever" to listOf("golden", "labrador"),
+            "bulldog" to listOf("english", "french"),
+            "poodle" to emptyList<String>()
+        )
+        runBlocking {
+            dogBreedService.save(testBreeds)
+        }
+
+        val breedsWithoutSubBreeds = webTestClient.get()
+            .uri("/v1/breeds/no-sub-breeds")
+            .exchange()
+            .expectStatus().isOk
+            .expectBodyList(List::class.java)
+            .returnResult()
+            .responseBody!!
+            .first() as List<*>
+
+        assertEquals(1, breedsWithoutSubBreeds.size)
+        assertTrue(breedsWithoutSubBreeds.contains("poodle"))
+    }
+
+    @Test
+    fun `test getSubBreedsOfBreed returns empty list for breed without sub-breeds`() {
+        val testBreeds = mapOf(
+            "husky" to listOf("siberian", "alaskan"),
+            "retriever" to listOf("golden", "labrador"),
+            "bulldog" to listOf("english", "french"),
+            "poodle" to emptyList<String>()
+        )
+        runBlocking {
+            dogBreedService.save(testBreeds)
+        }
+
+        val subBreeds = webTestClient.get()
+            .uri("/v1/breeds/poodle/sub-breeds")
+            .exchange()
+            .expectStatus().isOk
+            .expectBodyList(List::class.java)
+            .returnResult()
+            .responseBody!!
+            .first() as List<*>
+
+        assertTrue(subBreeds.isEmpty())
+    }
+
+    @Test
+    fun `test get breed image returns 404 for non-existent breed`() {
+        webTestClient.get()
+            .uri("/v1/breeds/nonexistent/image")
+            .exchange()
+            .expectStatus().isNotFound
+            .expectBody()
+            .jsonPath("$.status").isEqualTo(404)
+            .jsonPath("$.error").isEqualTo("Not Found")
+            .jsonPath("$.message").isEqualTo("Breed not found: nonexistent")
+    }
+
+    @Test
+    fun `test get sub breads of bread returns 400 for invalid breed`() {
+        webTestClient.get()
+            .uri("/v1/breeds/invalid@breed/sub-breeds")
+            .exchange()
+            .expectStatus().isBadRequest
+            .expectBody()
+            .jsonPath("$.status").isEqualTo(400)
+            .jsonPath("$.error").isEqualTo("Bad Request")
+            .jsonPath("$.message").isEqualTo("Invalid request: Invalid breed: invalid@breed")
+    }
+
+    @Test
+    fun `test getAllSubBreeds returns all sub-breeds from the cache when the DB is updated directly`() {
+        val initialBreeds = mapOf(
+            "husky" to listOf("siberian", "alaskan"),
+            "retriever" to listOf("golden", "labrador"),
+            "bulldog" to listOf("english", "french"),
+            "poodle" to emptyList<String>()
+        )
+        runBlocking {
+            dogBreedService.save(initialBreeds)
+        }
+
+        val subBreedsBeforeUpdate = callGetSubBreedsApi()
+
+        assertEquals(6, subBreedsBeforeUpdate.size)
+        assertTrue(subBreedsBeforeUpdate.containsAll(listOf("siberian", "alaskan", "golden", "labrador", "english", "french")))
+
+        val updatedBreeds = mapOf(
+            "husky" to listOf("siberian", "alaskan")
+        )
+        runBlocking {
+            dogBreedService.save(updatedBreeds)
+        }
+
+        val subBreedsAfterUpdate = callGetSubBreedsApi()
+
+        assertEquals(subBreedsBeforeUpdate, subBreedsAfterUpdate)
+    }
+
+    private fun callGetSubBreedsApi() :List<*> {
+        return webTestClient.get()
+            .uri("/v1/breeds/sub-breeds")
+            .exchange()
+            .expectStatus().isOk
+            .expectBodyList(List::class.java)
+            .returnResult()
+            .responseBody!!
+            .first() as List<*>
+    }
 }
