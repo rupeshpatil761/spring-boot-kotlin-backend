@@ -36,10 +36,11 @@ class DogBreedService (private val dogBreedRepository: DogBreedRepository,
             return existingDogBreed.image
         }
         logger.info("Breed $breed exists but it doesn't have an image. Getting image from external service")
-        val imageBytes = dogBreedWebClient.getDogImage(breed)
         return dogBreedWebClient.getDogImage(breed).also {
             logger.info("Updating breed $breed with new image in the database")
-            dogBreedRepository.save(existingDogBreed.copy(image = imageBytes))
+            dogBreedRepository.save(existingDogBreed.copy(image = it))
         }
     }
+
+    suspend fun clearAll() = dogBreedRepository.deleteAll()
 }
