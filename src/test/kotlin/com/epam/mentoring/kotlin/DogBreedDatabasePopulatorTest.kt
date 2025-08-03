@@ -2,11 +2,13 @@ package com.epam.mentoring.kotlin
 
 import com.epam.mentoring.kotlin.client.DogBreedWebClient
 import com.epam.mentoring.kotlin.dao.DogBreedDatabasePopulator
+import com.epam.mentoring.kotlin.model.DogBreed
 import com.epam.mentoring.kotlin.service.DogBreedService
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.springframework.cache.CacheManager
@@ -29,6 +31,17 @@ class DogBreedDatabasePopulatorTest {
 
         dogBreedDatabasePopulator.initializeDatabase()
         verify(dogBreedService).save(breeds)
+    }
+
+    @Test
+    fun `test initializeDatabase skips population for non-empty database`() = runBlocking {
+        val existingBreed = DogBreed(1L, "husky", "siberian")
+        `when`(dogBreedService.getBreeds()).thenReturn(flowOf(existingBreed))
+
+        dogBreedDatabasePopulator.initializeDatabase()
+
+        val breed = mapOf(existingBreed.breed to listOf(existingBreed.subBreed!!))
+        verify(dogBreedService, never()).save(breed)
     }
 
 }
